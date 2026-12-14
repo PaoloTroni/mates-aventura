@@ -319,3 +319,16 @@ button:focus-visible, .boton:focus-within {
   from { opacity: 1; transform: translate(-50%, 0); }
   to { opacity: 0; transform: translate(-50%, -30px); }
 }
+
+/* Andar del monstruo: saltitos con aplastamiento al caer. Usa las propiedades independientes
+   translate / rotate / scale para no pisar el transform que mueve al monstruo hacia la heroína. */
+#monstruo {
+  transform-origin: 50% 100%;   /* el aplastamiento se ancla a los pies */
+  animation: caminar var(--ritmo, .8s) ease-in-out infinite;
+}
+
+@keyframes caminar {
+  0%, 50%, 100% { translate: 0 0; scale: 1.05 .94; rotate: -2deg; }
+  25% { translate: 0 -10px; scale: .97 1.04; rotate: 0deg; }
+  75% { translate: 0 -10px; scale: .97 1.04; rotate: 2deg; }
+}

@@ -62,6 +62,9 @@ export function pintarMonstruo(dist) {
   // Recorrido total hasta tocar a la heroína (se recalcula por si cambia el tamaño de los sprites)
   const recorrido = esc.clientWidth * 0.92 - h.offsetWidth * 0.8 - m.offsetWidth;
   m.style.transform = `translateX(${-Math.min(1, dist) * Math.max(0, recorrido)}px)`;
+  // Ritmo de los pasos: más rápidos cuanto más cerca está (solo se toca la variable al cambiar de tramo)
+  const ritmo = dist < 1 / 3 ? 0.8 : dist < 2 / 3 ? 0.65 : 0.5;
+  if (m.dataset.ritmo !== String(ritmo)) { m.dataset.ritmo = ritmo; m.style.setProperty('--ritmo', ritmo + 's'); }
 }
 
 // Efecto visual temporal: 'acierto' o 'golpe'.
