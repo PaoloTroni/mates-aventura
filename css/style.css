@@ -30,10 +30,7 @@ body {
 }
 
 #app {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 12px;
-  min-height: 100%;
+  min-height: 100dvh;
 }
 
 .pantalla {
@@ -41,6 +38,23 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+}
+
+/* Inicio y fin: columna centrada */
+#pantalla-inicio,
+#pantalla-fin {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+/* Juego: ocupa todo el alto visible (dvh = alto real en móvil, sin contar la barra del navegador) */
+#pantalla-juego {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  gap: 0;
+  justify-content: flex-start;
 }
 
 h1 {
@@ -87,14 +101,20 @@ button:focus-visible, .boton:focus-within {
 }
 
 #hud {
-  align-self: stretch;
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 520px);
+  z-index: 5;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: clamp(1.2rem, 5.5vw, 1.7rem);
   font-weight: 700;
   padding: 8px 14px;
-  background: rgba(255, 255, 255, .08);
+  background: rgba(27, 23, 69, .65);
+  backdrop-filter: blur(4px);
   border-radius: 16px;
 }
 
@@ -102,10 +122,10 @@ button:focus-visible, .boton:focus-within {
 #escena {
   position: relative;
   align-self: stretch;
-  height: 180px;
-  font-size: 3rem;
+  flex: 1 1 auto;          /* ocupa todo el alto que deja el panel de abajo */
+  min-height: 25dvh;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 0 0 24px 24px;
   background: #1b1745 center / cover no-repeat;   /* el fondo concreto lo pone ui.js */
 }
 
@@ -113,8 +133,8 @@ button:focus-visible, .boton:focus-within {
 #heroe {
   position: absolute;
   left: 4%;
-  bottom: 0;
-  height: 155px;
+  bottom: 6%;
+  height: 58%;
   width: auto;
   max-width: 35%;
   object-fit: contain;
@@ -126,9 +146,9 @@ button:focus-visible, .boton:focus-within {
 /* Monstruo */
 #monstruo {
   position: absolute;
-  bottom: 0;
+  bottom: 6%;
   right: 4%;   /* anclado a la derecha; ui.js lo desplaza con transform */
-  height: 120px;
+  height: 52%;
   width: auto;
   max-width: 40%;
   object-fit: contain;
@@ -143,7 +163,6 @@ button:focus-visible, .boton:focus-within {
 #escena.golpe {
   animation: sacudir .4s;
   box-shadow: inset 0 0 0 200px rgba(255,107,107,.25);   /* tinte rojo sin borrar el fondo */
-  border-radius: 12px;
 }
 
 @keyframes sacudir {
@@ -158,10 +177,21 @@ button:focus-visible, .boton:focus-within {
   }
 }
 
+/* Panel inferior: pregunta + respuesta (opciones o teclado) */
+#panel {
+  align-self: stretch;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+
 #pregunta {
-  font-size: 2.6rem;
+  font-size: clamp(1.8rem, 5dvh, 2.6rem);
   font-weight: 700;
-  min-height: 90px;
+  min-height: 3.6em;   /* alto fijo = 3 filas (suma vertical): así el panel no salta entre preguntas */
   display: flex;
   align-items: center;
 }
@@ -227,24 +257,14 @@ button:focus-visible, .boton:focus-within {
 }
 
 #teclado button {
-  font-size: 1.8rem;
-  padding: 14px 0;
+  font-size: clamp(1.4rem, 3.6dvh, 1.8rem);
+  padding: clamp(8px, 1.8dvh, 14px) 0;
 }
 
 #teclado .ok {
   background: var(--menta);
   color: var(--noche2);
   font-weight: 700;
-}
-
-@media (max-width: 360px) {
-  #escena {
-    height: 160px;
-  }
-
-  #heroe {
-    height: 135px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
