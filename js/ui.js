@@ -14,10 +14,46 @@ export function mostrarPantalla(id) {
 }
 
 // Barra superior: vidas, escudos, puntos y nivel.
+let hudPrev = null;   // estado anterior, para detectar qué ha cambiado
+const GRUPOS = [['vidas', 'corazon'], ['escudos', 'escudo'], ['puntos', 'estrella']];
+
+// Al empezar una ronda: evita que el salto de valores se anime como si fuera un premio.
+export function reiniciarHud() { hudPrev = null; }
+
+// Dibuja el HUD (se crea una sola vez) y anima lo que cambia respecto al estado anterior.
 export function pintarHud(e) {
-  const ico = n => `<img class="ico" src="img/ui/${n}.png" alt="">`;
-  $('hud').innerHTML = `<span>${ico('corazon')}${e.vidas}</span><span>${ico('escudo')}${e.escudos}</span>` +
-    `<span>${ico('estrella')}${e.puntos}</span><span>Nivel ${e.nivel}</span>`;
+  const hud = $('hud');
+  if (!hud.firstChild) {
+    hud.innerHTML = GRUPOS.map(([k, i]) =>
+      `<span class="hud-${k}"><img class="ico" src="img/ui/${i}.png" alt=""><b></b></span>`).join('') +
+      '<span class="hud-nivel"></span>';
+  }
+  for (const [k] of GRUPOS) hud.querySelector(`.hud-${k} b`).textContent = e[k];
+  hud.querySelector('.hud-nivel').textContent = `Nivel ${e.nivel}`;
+  if (hudPrev) {
+    for (const k of ['vidas', 'escudos', 'puntos']) {
+      const d = e[k] - hudPrev[k];
+      if (d < 0) animarHud(k, 'perder', `${d}`);          // se rompe y se agranda
+      else if (d > 0) animarHud(k, 'ganar', k === 'puntos' ? `+${d}` : null);   // brilla
+    }
+    if (e.nivel > hudPrev.nivel) animarHud('nivel', 'ganar', null);
+  }
+  hudPrev = { ...e };
+}
+
+// Lanza la animación 'perder' o 'ganar' en un grupo del HUD y, si hay texto, un número flotante.
+function animarHud(grupo, clase, texto) {
+  const el = $('hud').querySelector(`.hud-${grupo}`);
+  el.classList.remove('perder', 'ganar');
+  void el.offsetWidth;                                     // reinicia la animación CSS
+  el.classList.add(clase);
+  if (texto) {
+    const f = document.createElement('i');
+    f.className = `flota ${clase === 'perder' ? 'mal' : 'bien'}`;
+    f.textContent = texto;
+    el.appendChild(f);
+    setTimeout(() => f.remove(), 900);
+  }
 }
 
 // Mueve el monstruo (dist entre 0 y 1) cambiando una variable CSS.

@@ -38,7 +38,7 @@ function bucle(ahora) {
 requestAnimationFrame(bucle);
 
 // --- Botones ---
-const jugar = () => { bioma = al(BIOMAS); UI.ponerEscena(bioma); UI.ponerHeroe('normal'); UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
+const jugar = () => { bioma = al(BIOMAS); UI.reiniciarHud(); UI.ponerEscena(bioma); UI.ponerHeroe('normal'); UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
 const inicio = () => { UI.pintarResumen(datos); UI.mostrarPantalla('pantalla-inicio'); };
 document.getElementById('btn-jugar').onclick = jugar;
 document.getElementById('btn-otra').onclick = jugar;

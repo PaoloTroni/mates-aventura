@@ -90,7 +90,12 @@ button:focus-visible, .boton:focus-within {
   align-self: stretch;
   display: flex;
   justify-content: space-between;
-  font-size: 1.2rem;
+  align-items: center;
+  font-size: clamp(1.2rem, 5.5vw, 1.7rem);
+  font-weight: 700;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, .08);
+  border-radius: 16px;
 }
 
 /* Escena de combate */
@@ -251,8 +256,46 @@ button:focus-visible, .boton:focus-within {
 
 /* Iconos del HUD */
 .ico {
-  height: 1.3em;
+  height: 1.6em;
   width: auto;
-  vertical-align: -.3em;
-  margin-right: 4px;
+}
+
+/* HUD animado: cada grupo tiene su color de brillo */
+#hud > span { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.hud-vidas { --glow: #ff6b6b; }
+.hud-escudos { --glow: #5ad2ff; }
+.hud-puntos { --glow: #ffc857; }
+.hud-nivel { --glow: #3fe0a5; }
+
+.perder .ico { animation: romper .8s; }
+.ganar .ico, .hud-nivel.ganar { animation: brillo .9s; }
+
+/* Pierde: se agranda, se pone gris y tiembla como roto */
+@keyframes romper {
+  20% { transform: scale(1.7) rotate(-14deg); filter: grayscale(1) brightness(.6); }
+  40% { transform: scale(1.5) rotate(14deg); }
+  60% { transform: scale(1.4) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0); filter: none; }
+}
+
+/* Gana: se agranda y brilla */
+@keyframes brillo {
+  35% { transform: scale(1.6); filter: brightness(1.8) drop-shadow(0 0 10px var(--glow)); }
+  100% { transform: scale(1); filter: none; }
+}
+
+/* Número flotante (+12, -1) */
+.flota {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  font-style: normal;
+  pointer-events: none;
+  animation: subir .9s forwards;
+}
+.flota.bien { color: var(--ambar); }
+.flota.mal { color: var(--coral); }
+@keyframes subir {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, -30px); }
 }
