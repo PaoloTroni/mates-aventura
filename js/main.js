@@ -4,16 +4,23 @@
 import { Juego } from './game.js';
 import * as UI from './ui.js';
 import * as S from './storage.js';
+import { MONSTRUOS, BIOMAS, POSES_ACIERTO } from './assets.js';
+
+const al = arr => arr[Math.floor(Math.random() * arr.length)];
+let bioma = BIOMAS[0];   // escenario de la ronda actual
 
 const datos = S.cargar();
 const juego = new Juego(datos.stats);
 
 // --- Eventos del juego → interfaz / guardado ---
-juego.on('pregunta', p => UI.pintarPregunta(p, valor => juego.responder(valor)));
+juego.on('pregunta', p => {
+  UI.ponerMonstruo(bioma, 1 + Math.floor(Math.random() * MONSTRUOS[bioma]));   // monstruo distinto en cada pregunta
+  UI.pintarPregunta(p, valor => juego.responder(valor));
+});
 juego.on('estado', UI.pintarHud);
 juego.on('tick', UI.pintarMonstruo);
-juego.on('acierto', () => UI.efecto('acierto'));
-juego.on('golpe', () => UI.efecto('golpe'));
+juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
+juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
 juego.on('escudo', () => UI.efecto('golpe'));
 juego.on('paso', () => UI.efecto('golpe'));
 juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
@@ -32,7 +39,7 @@ function bucle(ahora) {
 requestAnimationFrame(bucle);
 
 // --- Botones ---
-const jugar = () => { UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
+const jugar = () => { bioma = al(BIOMAS); UI.ponerEscena(bioma); UI.ponerHeroe('normal'); UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
 const inicio = () => { UI.pintarResumen(datos); UI.mostrarPantalla('pantalla-inicio'); };
 document.getElementById('btn-jugar').onclick = jugar;
 document.getElementById('btn-otra').onclick = jugar;
@@ -50,4 +57,3 @@ document.getElementById('file-importar').onchange = async e => {
 // --- Arranque ---
 UI.crearTeclado();
 UI.pintarResumen(datos);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -15,7 +15,9 @@ export function mostrarPantalla(id) {
 
 // Barra superior: vidas, escudos, puntos y nivel.
 export function pintarHud(e) {
-  $('hud').textContent = `❤️ ${e.vidas}   🛡️ ${e.escudos}   ⭐ ${e.puntos}   Nivel ${e.nivel}`;
+  const ico = n => `<img class="ico" src="img/ui/${n}.png" alt="">`;
+  $('hud').innerHTML = `<span>${ico('corazon')}${e.vidas}</span><span>${ico('escudo')}${e.escudos}</span>` +
+    `<span>${ico('estrella')}${e.puntos}</span><span>Nivel ${e.nivel}</span>`;
 }
 
 // Mueve el monstruo (dist entre 0 y 1) cambiando una variable CSS.
@@ -38,9 +40,10 @@ export function pintarPregunta(p, enviar) {
   const cont = $('pregunta');
   if (p.vertical) {
     const w = Math.max(String(p.a).length, String(p.b).length) + 1;
-    cont.className = 'vertical';
-    cont.innerHTML = `<div>${' ' + String(p.a).padStart(w)}</div>` +
-                     `<div>${p.op + String(p.b).padStart(w)}</div><div class="raya"></div>`;
+    cont.className = '';
+    // Un único hijo (.op) con las filas dentro: así #pregunta (flex) no las pone en línea.
+    cont.innerHTML = `<div class="op"><div>${' ' + String(p.a).padStart(w)}</div>` +
+                     `<div>${p.op + String(p.b).padStart(w)}</div><div class="raya"></div></div>`;
   } else { cont.className = ''; cont.textContent = p.texto; }
 
   const conOpciones = !!p.opciones;
@@ -111,3 +114,23 @@ export function pintarResumen(d) {
 }
 
 export function aviso(txt) { $('aviso').textContent = txt; }
+
+// ---------- Imágenes ----------
+let temporizadorHeroe;
+
+// Fondo de la escena según el bioma (bosque, hielo, volcan, mar).
+export function ponerEscena(bioma) {
+  $('escena').style.backgroundImage = `url(img/backgrounds/${bioma}.png)`;
+}
+
+// Muestra el sprite número n del monstruo de ese bioma.
+export function ponerMonstruo(bioma, n) {
+  $('monstruo').src = `img/monsters/${bioma}_${n}.png`;
+}
+
+// Cambia la pose de la heroína; si se indica ms, vuelve a 'normal' pasado ese tiempo.
+export function ponerHeroe(pose, ms = 0) {
+  clearTimeout(temporizadorHeroe);
+  $('heroe').src = `img/hero/${pose}.png`;
+  if (ms) temporizadorHeroe = setTimeout(() => { $('heroe').src = 'img/hero/normal.png'; }, ms);
+}
