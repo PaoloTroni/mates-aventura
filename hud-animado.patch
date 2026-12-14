@@ -1,0 +1,153 @@
+From 0774f2488f9155321563460d08c2bc4b708eeef6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 19:41:40 +0000
+Subject: [PATCH] =?UTF-8?q?HUD=20m=C3=A1s=20grande=20con=20animaciones=20a?=
+ =?UTF-8?q?l=20perder=20o=20ganar=20vidas,=20escudos,=20puntos=20y=20nivel?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ css/style.css | 51 +++++++++++++++++++++++++++++++++++++++++++++++----
+ js/main.js    |  2 +-
+ js/ui.js      | 42 +++++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 87 insertions(+), 8 deletions(-)
+
+diff --git a/css/style.css b/css/style.css
+index ac653d4..4e76444 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -90,7 +90,12 @@ button:focus-visible, .boton:focus-within {
+   align-self: stretch;
+   display: flex;
+   justify-content: space-between;
+-  font-size: 1.2rem;
++  align-items: center;
++  font-size: clamp(1.2rem, 5.5vw, 1.7rem);
++  font-weight: 700;
++  padding: 8px 14px;
++  background: rgba(255, 255, 255, .08);
++  border-radius: 16px;
+ }
+ 
+ /* Escena de combate */
+@@ -251,8 +256,46 @@ button:focus-visible, .boton:focus-within {
+ 
+ /* Iconos del HUD */
+ .ico {
+-  height: 1.3em;
++  height: 1.6em;
+   width: auto;
+-  vertical-align: -.3em;
+-  margin-right: 4px;
++}
++
++/* HUD animado: cada grupo tiene su color de brillo */
++#hud > span { position: relative; display: inline-flex; align-items: center; gap: 6px; }
++.hud-vidas { --glow: #ff6b6b; }
++.hud-escudos { --glow: #5ad2ff; }
++.hud-puntos { --glow: #ffc857; }
++.hud-nivel { --glow: #3fe0a5; }
++
++.perder .ico { animation: romper .8s; }
++.ganar .ico, .hud-nivel.ganar { animation: brillo .9s; }
++
++/* Pierde: se agranda, se pone gris y tiembla como roto */
++@keyframes romper {
++  20% { transform: scale(1.7) rotate(-14deg); filter: grayscale(1) brightness(.6); }
++  40% { transform: scale(1.5) rotate(14deg); }
++  60% { transform: scale(1.4) rotate(-8deg); }
++  100% { transform: scale(1) rotate(0); filter: none; }
++}
++
++/* Gana: se agranda y brilla */
++@keyframes brillo {
++  35% { transform: scale(1.6); filter: brightness(1.8) drop-shadow(0 0 10px var(--glow)); }
++  100% { transform: scale(1); filter: none; }
++}
++
++/* Número flotante (+12, -1) */
++.flota {
++  position: absolute;
++  left: 50%;
++  top: 0;
++  font-style: normal;
++  pointer-events: none;
++  animation: subir .9s forwards;
++}
++.flota.bien { color: var(--ambar); }
++.flota.mal { color: var(--coral); }
++@keyframes subir {
++  from { opacity: 1; transform: translate(-50%, 0); }
++  to { opacity: 0; transform: translate(-50%, -30px); }
+ }
+diff --git a/js/main.js b/js/main.js
+index f715755..4679b84 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -38,7 +38,7 @@ function bucle(ahora) {
+ requestAnimationFrame(bucle);
+ 
+ // --- Botones ---
+-const jugar = () => { bioma = al(BIOMAS); UI.ponerEscena(bioma); UI.ponerHeroe('normal'); UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
++const jugar = () => { bioma = al(BIOMAS); UI.reiniciarHud(); UI.ponerEscena(bioma); UI.ponerHeroe('normal'); UI.mostrarPantalla('pantalla-juego'); ultimo = performance.now(); juego.iniciar(); };
+ const inicio = () => { UI.pintarResumen(datos); UI.mostrarPantalla('pantalla-inicio'); };
+ document.getElementById('btn-jugar').onclick = jugar;
+ document.getElementById('btn-otra').onclick = jugar;
+diff --git a/js/ui.js b/js/ui.js
+index cf4b183..dca5015 100644
+--- a/js/ui.js
++++ b/js/ui.js
+@@ -14,10 +14,46 @@ export function mostrarPantalla(id) {
+ }
+ 
+ // Barra superior: vidas, escudos, puntos y nivel.
++let hudPrev = null;   // estado anterior, para detectar qué ha cambiado
++const GRUPOS = [['vidas', 'corazon'], ['escudos', 'escudo'], ['puntos', 'estrella']];
++
++// Al empezar una ronda: evita que el salto de valores se anime como si fuera un premio.
++export function reiniciarHud() { hudPrev = null; }
++
++// Dibuja el HUD (se crea una sola vez) y anima lo que cambia respecto al estado anterior.
+ export function pintarHud(e) {
+-  const ico = n => `<img class="ico" src="img/ui/${n}.png" alt="">`;
+-  $('hud').innerHTML = `<span>${ico('corazon')}${e.vidas}</span><span>${ico('escudo')}${e.escudos}</span>` +
+-    `<span>${ico('estrella')}${e.puntos}</span><span>Nivel ${e.nivel}</span>`;
++  const hud = $('hud');
++  if (!hud.firstChild) {
++    hud.innerHTML = GRUPOS.map(([k, i]) =>
++      `<span class="hud-${k}"><img class="ico" src="img/ui/${i}.png" alt=""><b></b></span>`).join('') +
++      '<span class="hud-nivel"></span>';
++  }
++  for (const [k] of GRUPOS) hud.querySelector(`.hud-${k} b`).textContent = e[k];
++  hud.querySelector('.hud-nivel').textContent = `Nivel ${e.nivel}`;
++  if (hudPrev) {
++    for (const k of ['vidas', 'escudos', 'puntos']) {
++      const d = e[k] - hudPrev[k];
++      if (d < 0) animarHud(k, 'perder', `${d}`);          // se rompe y se agranda
++      else if (d > 0) animarHud(k, 'ganar', k === 'puntos' ? `+${d}` : null);   // brilla
++    }
++    if (e.nivel > hudPrev.nivel) animarHud('nivel', 'ganar', null);
++  }
++  hudPrev = { ...e };
++}
++
++// Lanza la animación 'perder' o 'ganar' en un grupo del HUD y, si hay texto, un número flotante.
++function animarHud(grupo, clase, texto) {
++  const el = $('hud').querySelector(`.hud-${grupo}`);
++  el.classList.remove('perder', 'ganar');
++  void el.offsetWidth;                                     // reinicia la animación CSS
++  el.classList.add(clase);
++  if (texto) {
++    const f = document.createElement('i');
++    f.className = `flota ${clase === 'perder' ? 'mal' : 'bien'}`;
++    f.textContent = texto;
++    el.appendChild(f);
++    setTimeout(() => f.remove(), 900);
++  }
+ }
+ 
+ // Mueve el monstruo (dist entre 0 y 1) cambiando una variable CSS.
+-- 
+2.43.0
+
