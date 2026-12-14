@@ -1,0 +1,223 @@
+From 0ae92148dc88d257d1e42b02163138b438e86ec0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 20:44:31 +0000
+Subject: [PATCH] =?UTF-8?q?La=20hero=C3=ADna=20lanza=20una=20bola=20con=20?=
+ =?UTF-8?q?la=20respuesta=20al=20monstruo=20(acierte=20o=20falle)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ css/style.css | 36 ++++++++++++++++++++++
+ js/game.js    | 11 ++++---
+ js/main.js    |  9 +++---
+ js/ui.js      | 84 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 131 insertions(+), 9 deletions(-)
+
+diff --git a/css/style.css b/css/style.css
+index 629e6df..6ee1f9a 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -343,3 +343,39 @@ button:focus-visible, .boton:focus-within {
+     rotate: 0.1deg;
+   }
+ }
++
++/* Lanzamiento: bola con la respuesta, monstruo golpeado y chispas */
++.proyectil {
++  position: absolute;
++  left: 0;
++  top: 0;
++  width: 84px;
++  height: 84px;
++  margin: -42px 0 0 -42px;   /* centrado en el punto al que se traslada */
++  z-index: 3;
++  display: grid;
++  place-items: center;
++  border-radius: 50%;
++  font-size: 2rem;
++  font-weight: 700;
++  color: var(--noche2);
++  background: radial-gradient(circle at 35% 30%, #fff, var(--ambar) 45%, #ff9f1c);
++  box-shadow: 0 0 18px 6px rgba(255, 200, 87, .8);
++  pointer-events: none;
++}
++
++.fantasma {
++  object-fit: contain;
++  object-position: bottom;
++  transform-origin: 50% 100%;
++}
++
++.chispa {
++  position: absolute;
++  left: 0;
++  top: 0;
++  width: 22px;
++  margin: -11px 0 0 -11px;
++  z-index: 3;
++  pointer-events: none;
++}
+diff --git a/js/game.js b/js/game.js
+index ce3045d..40f6151 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -53,7 +53,7 @@ export class Juego {
+     if (!this.activo) return false;
+     const ok = valor === this.pregunta.respuesta;
+     this.emit('respuesta', { tipo: this.pregunta.tipo, ok });
+-    if (ok) this.acertar(); else this.fallar();
++    if (ok) this.acertar(); else this.fallar(valor);
+     return ok;
+   }
+ 
+@@ -64,15 +64,16 @@ export class Juego {
+     if (this.racha % CFG.rachaParaEscudo === 0) this.escudos++;
+     if (this.racha % CFG.rachaParaVida === 0) this.vidas = Math.min(CFG.vidasMax, this.vidas + 1);
+     this.nivel = Math.min(CFG.nivelMax, 1 + Math.floor(this.aciertos / CFG.aciertosPorNivel));
+-    this.emit('acierto');
++    this.emit('acierto', this.pregunta.respuesta);   // la respuesta viaja en el proyectil
+     this.siguiente();
+   }
+ 
+   // Castigo suave: primero gasta escudo; si no hay, pierde una vida. Los puntos NO se pierden.
+-  fallar() {
++  // `valor` es el número que lanzó el jugador (undefined si falló por tiempo: no hay lanzamiento).
++  fallar(valor) {
+     this.racha = 0;
+-    if (this.escudos > 0) { this.escudos--; this.emit('escudo'); }
+-    else { this.vidas--; this.emit('golpe'); }
++    if (this.escudos > 0) { this.escudos--; this.emit('escudo', valor); }
++    else { this.vidas--; this.emit('golpe', valor); }
+     if (this.vidas <= 0) return this.terminar();
+     this.siguiente();
+   }
+diff --git a/js/main.js b/js/main.js
+index 4679b84..0e04967 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -4,7 +4,7 @@
+ import { Juego } from './game.js';
+ import * as UI from './ui.js';
+ import * as S from './storage.js';
+-import { MONSTRUOS, BIOMAS, POSES_ACIERTO } from './assets.js';
++import { MONSTRUOS, BIOMAS } from './assets.js';
+ 
+ const al = arr => arr[Math.floor(Math.random() * arr.length)];
+ let bioma = BIOMAS[0];   // escenario de la ronda actual
+@@ -19,9 +19,10 @@ juego.on('pregunta', p => {
+ });
+ juego.on('estado', UI.pintarHud);
+ juego.on('tick', UI.pintarMonstruo);
+-juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
+-juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
+-juego.on('escudo', () => UI.efecto('golpe'));
++// Siempre se lanza el número (acierte o falle). Si falla, el efecto llega cuando el monstruo alcanza a la heroína.
++juego.on('acierto', n => UI.lanzar(n, true));
++juego.on('golpe', n => UI.lanzar(n, false, () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); }));
++juego.on('escudo', n => UI.lanzar(n, false, () => UI.efecto('golpe')));
+ juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
+ juego.on('fin', r => {
+   S.registrarPartida(datos, r.puntos); S.guardar(datos);
+diff --git a/js/ui.js b/js/ui.js
+index 9e4aebb..4401ce0 100644
+--- a/js/ui.js
++++ b/js/ui.js
+@@ -162,6 +162,7 @@ let temporizadorHeroe;
+ 
+ // Fondo de la escena según el bioma (bosque, hielo, volcan, mar).
+ export function ponerEscena(bioma) {
++  $('escena').querySelectorAll('.fantasma, .proyectil, .chispa').forEach(e => e.remove());   // restos de un lanzamiento
+   $('escena').style.backgroundImage = `url(img/backgrounds/${bioma}.png)`;
+ }
+ 
+@@ -176,3 +177,86 @@ export function ponerHeroe(pose, ms = 0) {
+   $('heroe').src = `img/hero/${pose}.png`;
+   if (ms) temporizadorHeroe = setTimeout(() => { $('heroe').src = 'img/hero/normal.png'; }, ms);
+ }
++
++// ---------- Lanzamiento ----------
++// La heroína lanza una bola con el número respondido (acierte o falle). Se usa la Web Animations API
++// porque necesitamos las posiciones reales de cada elemento.
++//  · ok = true : el monstruo recibe el golpe, destella y sale despedido, con chispas.
++//  · ok = false: la bola rebota, el monstruo se sacude y embiste a la heroína; `alImpacto` se llama
++//                cuando la alcanza (es donde main.js pone el sacudón y la pose de golpe).
++// Si no hay número (se acabó el tiempo) no hay lanzamiento. Con "reducir movimiento" activado en el
++// sistema, la bola va en línea recta y sin giros ni sacudidas, pero se sigue viendo.
++export function lanzar(numero, ok, alImpacto = () => {}) {
++  const esc = $('escena'), h = $('heroe'), m = $('monstruo');
++  if (numero == null) { if (ok) ponerHeroe('acierto', 800); alImpacto(); return; }
++  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
++  const e = esc.getBoundingClientRect(), hr = h.getBoundingClientRect(), mr = m.getBoundingClientRect();
++  const x0 = hr.left - e.left + hr.width * 0.75, y0 = hr.top - e.top + hr.height * 0.35;   // mano de la heroína
++  const x1 = mr.left - e.left + mr.width * 0.5, y1 = mr.top - e.top + mr.height * 0.45;    // centro del monstruo
++
++  // El monstruo actual queda como "fantasma" para recibir el golpe; el juego ya prepara el siguiente.
++  const cs = getComputedStyle(m);
++  const f = m.cloneNode();
++  f.removeAttribute('id'); f.className = 'fantasma';
++  Object.assign(f.style, { position: 'absolute', bottom: cs.bottom, right: cs.right, height: cs.height,
++    width: cs.width, maxWidth: 'none', zIndex: 1, pointerEvents: 'none' });   // mismo tamaño que el real
++  esc.appendChild(f);
++
++  const p = document.createElement('div');
++  p.className = 'proyectil'; p.textContent = numero;
++  esc.appendChild(p);
++  ponerHeroe('magia');
++
++  const dur = Math.max(450, Math.min(800, Math.hypot(x1 - x0, y1 - y0) * 1.1));
++  p.animate([                                                   // trayectoria en arco
++    { transform: `translate(${x0}px, ${y0}px) scale(.5)` },
++    { transform: `translate(${(x0 + x1) / 2}px, ${reducido ? (y0 + y1) / 2 : Math.min(y0, y1) - 70}px) scale(1)`, offset: 0.5 },
++    { transform: `translate(${x1}px, ${y1}px) scale(1.1)` },
++  ], { duration: dur, easing: 'ease-in' }).onfinish = () => ok ? acierto(p, f, esc, x1, y1) : fallo(p, f, esc, x1, y1, hr, mr, alImpacto, reducido);
++}
++
++function acierto(p, f, esc, x1, y1) {
++  p.remove();
++  ponerHeroe('acierto', 800);
++  // Impacto: el monstruo destella y sale despedido (propiedades individuales para no pisar su transform)
++  f.animate([
++    { filter: 'brightness(1)', opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' },
++    { filter: 'brightness(3)', opacity: 1, offset: 0.2 },
++    { filter: 'brightness(1)', opacity: 0, translate: '90px -60px', rotate: '40deg', scale: '.6' },
++  ], { duration: 650, easing: 'ease-out' }).onfinish = () => f.remove();
++  // Chispas con la estrella del HUD
++  for (let i = 0; i < 7; i++) {
++    const c = document.createElement('img');
++    c.src = 'img/ui/estrella.png'; c.className = 'chispa'; esc.appendChild(c);
++    const ang = (i / 7) * 2 * Math.PI + Math.random() * 0.5, d = 50 + Math.random() * 40;
++    c.animate([
++      { transform: `translate(${x1}px, ${y1}px) scale(.4)`, opacity: 1 },
++      { transform: `translate(${x1 + Math.cos(ang) * d}px, ${y1 + Math.sin(ang) * d}px) scale(1)`, opacity: 0 },
++    ], { duration: 500, easing: 'ease-out' }).onfinish = () => c.remove();
++  }
++}
++
++function fallo(p, f, esc, x1, y1, hr, mr, alImpacto, reducido) {
++  // La bola rebota hacia atrás y cae al suelo
++  p.animate([
++    { transform: `translate(${x1}px, ${y1}px) scale(1.1) rotate(0deg)`, opacity: 1 },
++    { transform: `translate(${x1 + 40}px, ${y1 - 60}px) scale(.9) rotate(180deg)`, opacity: 1, offset: 0.4 },
++    { transform: `translate(${x1 + 90}px, ${y1 + 50}px) scale(.7) rotate(400deg)`, opacity: 0 },
++  ], { duration: 550, easing: 'ease-out' }).onfinish = () => p.remove();
++  // El monstruo ni se inmuta: se sacude, embiste a la heroína y se desvanece
++  const dx = (hr.left + hr.width * 0.8) - mr.left;
++  if (reducido) {
++    f.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 700 }).onfinish = () => f.remove();
++    setTimeout(alImpacto, 500);
++    return;
++  }
++  f.animate([
++    { translate: '0 0', rotate: '0deg' },
++    { translate: '6px 0', rotate: '3deg', offset: 0.25 },
++    { translate: '-6px 0', rotate: '-3deg', offset: 0.5 },
++    { translate: '0 0', rotate: '0deg', offset: 0.7 },
++    { translate: `${dx}px 0`, rotate: '-8deg', opacity: 1, offset: 0.9 },
++    { translate: `${dx}px 0`, rotate: '-8deg', opacity: 0 },
++  ], { duration: 1000, easing: 'ease-in-out' }).onfinish = () => f.remove();
++  setTimeout(alImpacto, 900);   // justo cuando el monstruo la alcanza
++}
+-- 
+2.43.0
+
