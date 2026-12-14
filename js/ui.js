@@ -184,14 +184,12 @@ export function ponerHeroe(pose, ms = 0) {
 //  · ok = true : el monstruo recibe el golpe, destella y sale despedido, con chispas.
 //  · ok = false: la bola rebota, el monstruo se sacude y embiste a la heroína; `alImpacto` se llama
 //                cuando la alcanza (es donde main.js pone el sacudón y la pose de golpe).
-// Si no hay número (se acabó el tiempo) o el sistema pide menos movimiento, no hay lanzamiento.
+// Si no hay número (se acabó el tiempo) no hay lanzamiento. Con "reducir movimiento" activado en el
+// sistema, la bola va en línea recta y sin giros ni sacudidas, pero se sigue viendo.
 export function lanzar(numero, ok, alImpacto = () => {}) {
   const esc = $('escena'), h = $('heroe'), m = $('monstruo');
-  if (numero == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    if (ok) ponerHeroe('acierto', 800);
-    alImpacto();
-    return;
-  }
+  if (numero == null) { if (ok) ponerHeroe('acierto', 800); alImpacto(); return; }
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const e = esc.getBoundingClientRect(), hr = h.getBoundingClientRect(), mr = m.getBoundingClientRect();
   const x0 = hr.left - e.left + hr.width * 0.75, y0 = hr.top - e.top + hr.height * 0.35;   // mano de la heroína
   const x1 = mr.left - e.left + mr.width * 0.5, y1 = mr.top - e.top + mr.height * 0.45;    // centro del monstruo
@@ -201,7 +199,7 @@ export function lanzar(numero, ok, alImpacto = () => {}) {
   const f = m.cloneNode();
   f.removeAttribute('id'); f.className = 'fantasma';
   Object.assign(f.style, { position: 'absolute', bottom: cs.bottom, right: cs.right, height: cs.height,
-    width: 'auto', maxWidth: 'none', zIndex: 1, pointerEvents: 'none' });
+    width: cs.width, maxWidth: 'none', zIndex: 1, pointerEvents: 'none' });   // mismo tamaño que el real
   esc.appendChild(f);
 
   const p = document.createElement('div');
@@ -209,12 +207,12 @@ export function lanzar(numero, ok, alImpacto = () => {}) {
   esc.appendChild(p);
   ponerHeroe('magia');
 
-  const dur = Math.max(300, Math.min(600, Math.hypot(x1 - x0, y1 - y0) * 0.9));
+  const dur = Math.max(450, Math.min(800, Math.hypot(x1 - x0, y1 - y0) * 1.1));
   p.animate([                                                   // trayectoria en arco
     { transform: `translate(${x0}px, ${y0}px) scale(.5)` },
-    { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 50}px) scale(1)`, offset: 0.5 },
+    { transform: `translate(${(x0 + x1) / 2}px, ${reducido ? (y0 + y1) / 2 : Math.min(y0, y1) - 70}px) scale(1)`, offset: 0.5 },
     { transform: `translate(${x1}px, ${y1}px) scale(1.1)` },
-  ], { duration: dur, easing: 'ease-in' }).onfinish = () => ok ? acierto(p, f, esc, x1, y1) : fallo(p, f, esc, x0, y0, x1, y1, hr, mr, alImpacto);
+  ], { duration: dur, easing: 'ease-in' }).onfinish = () => ok ? acierto(p, f, esc, x1, y1) : fallo(p, f, esc, x1, y1, hr, mr, alImpacto, reducido);
 }
 
 function acierto(p, f, esc, x1, y1) {
@@ -238,7 +236,7 @@ function acierto(p, f, esc, x1, y1) {
   }
 }
 
-function fallo(p, f, esc, x0, y0, x1, y1, hr, mr, alImpacto) {
+function fallo(p, f, esc, x1, y1, hr, mr, alImpacto, reducido) {
   // La bola rebota hacia atrás y cae al suelo
   p.animate([
     { transform: `translate(${x1}px, ${y1}px) scale(1.1) rotate(0deg)`, opacity: 1 },
@@ -247,6 +245,11 @@ function fallo(p, f, esc, x0, y0, x1, y1, hr, mr, alImpacto) {
   ], { duration: 550, easing: 'ease-out' }).onfinish = () => p.remove();
   // El monstruo ni se inmuta: se sacude, embiste a la heroína y se desvanece
   const dx = (hr.left + hr.width * 0.8) - mr.left;
+  if (reducido) {
+    f.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 700 }).onfinish = () => f.remove();
+    setTimeout(alImpacto, 500);
+    return;
+  }
   f.animate([
     { translate: '0 0', rotate: '0deg' },
     { translate: '6px 0', rotate: '3deg', offset: 0.25 },

@@ -349,14 +349,14 @@ button:focus-visible, .boton:focus-within {
   position: absolute;
   left: 0;
   top: 0;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;   /* centrado en el punto al que se traslada */
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;   /* centrado en el punto al que se traslada */
   z-index: 3;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 1.5rem;
+  font-size: 2rem;
   font-weight: 700;
   color: var(--noche2);
   background: radial-gradient(circle at 35% 30%, #fff, var(--ambar) 45%, #ff9f1c);
