@@ -22,7 +22,10 @@ export function pintarHud(e) {
 
 // Mueve el monstruo (dist entre 0 y 1) cambiando una variable CSS.
 export function pintarMonstruo(dist) {
-  $('escena').style.setProperty('--dist', Math.min(1, dist));
+  const esc = $('escena'), h = $('heroe'), m = $('monstruo');
+  // Recorrido total hasta tocar a la heroína (se recalcula por si cambia el tamaño de los sprites)
+  const recorrido = esc.clientWidth * 0.92 - h.offsetWidth * 0.8 - m.offsetWidth;
+  m.style.transform = `translateX(${-Math.min(1, dist) * Math.max(0, recorrido)}px)`;
 }
 
 // Efecto visual temporal: 'acierto' o 'golpe'.

@@ -122,8 +122,7 @@ button:focus-visible, .boton:focus-within {
 #monstruo {
   position: absolute;
   bottom: 0;
-  right: calc(4% + var(--dist, 0) * 70%);   /* anclado a la derecha: nunca se sale */
-  transition: right .25s linear;
+  right: 4%;   /* anclado a la derecha; ui.js lo desplaza con transform */
   height: 120px;
   width: auto;
   max-width: 40%;

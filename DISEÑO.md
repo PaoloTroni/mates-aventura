@@ -22,7 +22,7 @@ Las 4 operaciones salen en todos los escenarios y niveles. Salen más las que m�
 
 ## Mecánica
 - **Temporizador = monstruo que se acerca.** Si se agota el tiempo, el monstruo da un paso y el reloj se reinicia; al tercer paso golpea.
-- **Tiempo por pregunta:** expresión 20 s, suma 30 s, resta 25 s, tabla 12 s en el nivel 1; baja un 7 % por nivel (mínimo 8 s). Se ajusta en `TIEMPO_BASE` (`generators.js`). Se propuso ~15-20 s en vez de 1-2 min porque un minuto es demasiado para "2+2+3-1".
+- **Tiempo por paso (el golpe llega al 3.er paso, así que la ronda dura 3 veces esto):** expresión 20 s, suma 30 s, resta 25 s, tabla 12 s en el nivel 1; baja un 7 % por nivel (mínimo 8 s). Se ajusta en `TIEMPO_BASE` (`generators.js`). Se propuso ~15-20 s en vez de 1-2 min porque un minuto es demasiado para "2+2+3-1".
 - **Niveles 1-8:** suben cada 5 aciertos. Hasta el nivel 3 hay 3 opciones de respuesta; después hay que escribir.
 - **Operaciones verticales:** una casilla por columna, se rellenan de derecha a izquierda (unidades primero).
 - **Premios:** 10 puntos + bonus de racha; escudo cada 3 aciertos seguidos; vida extra cada 10 (máx. 5).

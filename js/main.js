@@ -22,7 +22,6 @@ juego.on('tick', UI.pintarMonstruo);
 juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
 juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
 juego.on('escudo', () => UI.efecto('golpe'));
-juego.on('paso', () => UI.efecto('golpe'));
 juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
 juego.on('fin', r => {
   S.registrarPartida(datos, r.puntos); S.guardar(datos);
