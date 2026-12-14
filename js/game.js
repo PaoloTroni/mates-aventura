@@ -53,7 +53,7 @@ export class Juego {
     if (!this.activo) return false;
     const ok = valor === this.pregunta.respuesta;
     this.emit('respuesta', { tipo: this.pregunta.tipo, ok });
-    if (ok) this.acertar(); else this.fallar();
+    if (ok) this.acertar(); else this.fallar(valor);
     return ok;
   }
 
@@ -64,15 +64,16 @@ export class Juego {
     if (this.racha % CFG.rachaParaEscudo === 0) this.escudos++;
     if (this.racha % CFG.rachaParaVida === 0) this.vidas = Math.min(CFG.vidasMax, this.vidas + 1);
     this.nivel = Math.min(CFG.nivelMax, 1 + Math.floor(this.aciertos / CFG.aciertosPorNivel));
-    this.emit('acierto');
+    this.emit('acierto', this.pregunta.respuesta);   // la respuesta viaja en el proyectil
     this.siguiente();
   }
 
   // Castigo suave: primero gasta escudo; si no hay, pierde una vida. Los puntos NO se pierden.
-  fallar() {
+  // `valor` es el número que lanzó el jugador (undefined si falló por tiempo: no hay lanzamiento).
+  fallar(valor) {
     this.racha = 0;
-    if (this.escudos > 0) { this.escudos--; this.emit('escudo'); }
-    else { this.vidas--; this.emit('golpe'); }
+    if (this.escudos > 0) { this.escudos--; this.emit('escudo', valor); }
+    else { this.vidas--; this.emit('golpe', valor); }
     if (this.vidas <= 0) return this.terminar();
     this.siguiente();
   }

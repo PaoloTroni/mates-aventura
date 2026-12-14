@@ -4,7 +4,7 @@
 import { Juego } from './game.js';
 import * as UI from './ui.js';
 import * as S from './storage.js';
-import { MONSTRUOS, BIOMAS, POSES_ACIERTO } from './assets.js';
+import { MONSTRUOS, BIOMAS } from './assets.js';
 
 const al = arr => arr[Math.floor(Math.random() * arr.length)];
 let bioma = BIOMAS[0];   // escenario de la ronda actual
@@ -19,9 +19,10 @@ juego.on('pregunta', p => {
 });
 juego.on('estado', UI.pintarHud);
 juego.on('tick', UI.pintarMonstruo);
-juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
-juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
-juego.on('escudo', () => UI.efecto('golpe'));
+// Siempre se lanza el número (acierte o falle). Si falla, el efecto llega cuando el monstruo alcanza a la heroína.
+juego.on('acierto', n => UI.lanzar(n, true));
+juego.on('golpe', n => UI.lanzar(n, false, () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); }));
+juego.on('escudo', n => UI.lanzar(n, false, () => UI.efecto('golpe')));
 juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
 juego.on('fin', r => {
   S.registrarPartida(datos, r.puntos); S.guardar(datos);

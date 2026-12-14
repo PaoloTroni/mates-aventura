@@ -162,6 +162,7 @@ let temporizadorHeroe;
 
 // Fondo de la escena según el bioma (bosque, hielo, volcan, mar).
 export function ponerEscena(bioma) {
+  $('escena').querySelectorAll('.fantasma, .proyectil, .chispa').forEach(e => e.remove());   // restos de un lanzamiento
   $('escena').style.backgroundImage = `url(img/backgrounds/${bioma}.png)`;
 }
 
@@ -175,4 +176,84 @@ export function ponerHeroe(pose, ms = 0) {
   clearTimeout(temporizadorHeroe);
   $('heroe').src = `img/hero/${pose}.png`;
   if (ms) temporizadorHeroe = setTimeout(() => { $('heroe').src = 'img/hero/normal.png'; }, ms);
+}
+
+// ---------- Lanzamiento ----------
+// La heroína lanza una bola con el número respondido (acierte o falle). Se usa la Web Animations API
+// porque necesitamos las posiciones reales de cada elemento.
+//  · ok = true : el monstruo recibe el golpe, destella y sale despedido, con chispas.
+//  · ok = false: la bola rebota, el monstruo se sacude y embiste a la heroína; `alImpacto` se llama
+//                cuando la alcanza (es donde main.js pone el sacudón y la pose de golpe).
+// Si no hay número (se acabó el tiempo) o el sistema pide menos movimiento, no hay lanzamiento.
+export function lanzar(numero, ok, alImpacto = () => {}) {
+  const esc = $('escena'), h = $('heroe'), m = $('monstruo');
+  if (numero == null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (ok) ponerHeroe('acierto', 800);
+    alImpacto();
+    return;
+  }
+  const e = esc.getBoundingClientRect(), hr = h.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  const x0 = hr.left - e.left + hr.width * 0.75, y0 = hr.top - e.top + hr.height * 0.35;   // mano de la heroína
+  const x1 = mr.left - e.left + mr.width * 0.5, y1 = mr.top - e.top + mr.height * 0.45;    // centro del monstruo
+
+  // El monstruo actual queda como "fantasma" para recibir el golpe; el juego ya prepara el siguiente.
+  const cs = getComputedStyle(m);
+  const f = m.cloneNode();
+  f.removeAttribute('id'); f.className = 'fantasma';
+  Object.assign(f.style, { position: 'absolute', bottom: cs.bottom, right: cs.right, height: cs.height,
+    width: 'auto', maxWidth: 'none', zIndex: 1, pointerEvents: 'none' });
+  esc.appendChild(f);
+
+  const p = document.createElement('div');
+  p.className = 'proyectil'; p.textContent = numero;
+  esc.appendChild(p);
+  ponerHeroe('magia');
+
+  const dur = Math.max(300, Math.min(600, Math.hypot(x1 - x0, y1 - y0) * 0.9));
+  p.animate([                                                   // trayectoria en arco
+    { transform: `translate(${x0}px, ${y0}px) scale(.5)` },
+    { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 50}px) scale(1)`, offset: 0.5 },
+    { transform: `translate(${x1}px, ${y1}px) scale(1.1)` },
+  ], { duration: dur, easing: 'ease-in' }).onfinish = () => ok ? acierto(p, f, esc, x1, y1) : fallo(p, f, esc, x0, y0, x1, y1, hr, mr, alImpacto);
+}
+
+function acierto(p, f, esc, x1, y1) {
+  p.remove();
+  ponerHeroe('acierto', 800);
+  // Impacto: el monstruo destella y sale despedido (propiedades individuales para no pisar su transform)
+  f.animate([
+    { filter: 'brightness(1)', opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' },
+    { filter: 'brightness(3)', opacity: 1, offset: 0.2 },
+    { filter: 'brightness(1)', opacity: 0, translate: '90px -60px', rotate: '40deg', scale: '.6' },
+  ], { duration: 650, easing: 'ease-out' }).onfinish = () => f.remove();
+  // Chispas con la estrella del HUD
+  for (let i = 0; i < 7; i++) {
+    const c = document.createElement('img');
+    c.src = 'img/ui/estrella.png'; c.className = 'chispa'; esc.appendChild(c);
+    const ang = (i / 7) * 2 * Math.PI + Math.random() * 0.5, d = 50 + Math.random() * 40;
+    c.animate([
+      { transform: `translate(${x1}px, ${y1}px) scale(.4)`, opacity: 1 },
+      { transform: `translate(${x1 + Math.cos(ang) * d}px, ${y1 + Math.sin(ang) * d}px) scale(1)`, opacity: 0 },
+    ], { duration: 500, easing: 'ease-out' }).onfinish = () => c.remove();
+  }
+}
+
+function fallo(p, f, esc, x0, y0, x1, y1, hr, mr, alImpacto) {
+  // La bola rebota hacia atrás y cae al suelo
+  p.animate([
+    { transform: `translate(${x1}px, ${y1}px) scale(1.1) rotate(0deg)`, opacity: 1 },
+    { transform: `translate(${x1 + 40}px, ${y1 - 60}px) scale(.9) rotate(180deg)`, opacity: 1, offset: 0.4 },
+    { transform: `translate(${x1 + 90}px, ${y1 + 50}px) scale(.7) rotate(400deg)`, opacity: 0 },
+  ], { duration: 550, easing: 'ease-out' }).onfinish = () => p.remove();
+  // El monstruo ni se inmuta: se sacude, embiste a la heroína y se desvanece
+  const dx = (hr.left + hr.width * 0.8) - mr.left;
+  f.animate([
+    { translate: '0 0', rotate: '0deg' },
+    { translate: '6px 0', rotate: '3deg', offset: 0.25 },
+    { translate: '-6px 0', rotate: '-3deg', offset: 0.5 },
+    { translate: '0 0', rotate: '0deg', offset: 0.7 },
+    { translate: `${dx}px 0`, rotate: '-8deg', opacity: 1, offset: 0.9 },
+    { translate: `${dx}px 0`, rotate: '-8deg', opacity: 0 },
+  ], { duration: 1000, easing: 'ease-in-out' }).onfinish = () => f.remove();
+  setTimeout(alImpacto, 900);   // justo cuando el monstruo la alcanza
 }
