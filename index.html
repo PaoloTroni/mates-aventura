@@ -1,50 +1,58 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mates Aventura</title>
-  <meta name="theme-color" content="#2a2466">
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<main id="app">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Mates Aventura</title>
+    <meta name="theme-color" content="#2a2466" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <!-- Pantalla de inicio: resumen de progreso, jugar, exportar/importar -->
+      <section id="pantalla-inicio" class="pantalla">
+        <h1>Mates Aventura</h1>
+        <p id="resumen"></p>
+        <button id="btn-jugar" class="grande">¡Jugar!</button>
+        <div class="fila">
+          <button id="btn-exportar">Guardar copia</button>
+          <label class="boton"
+            >Cargar copia<input
+              type="file"
+              id="file-importar"
+              accept=".json"
+              hidden
+          /></label>
+        </div>
+        <p id="aviso" class="aviso"></p>
+      </section>
 
-  <!-- Pantalla de inicio: resumen de progreso, jugar, exportar/importar -->
-  <section id="pantalla-inicio" class="pantalla">
-    <h1>Mates Aventura</h1>
-    <p id="resumen"></p>
-    <button id="btn-jugar" class="grande">¡Jugar!</button>
-    <div class="fila">
-      <button id="btn-exportar">Guardar copia</button>
-      <label class="boton">Cargar copia<input type="file" id="file-importar" accept=".json" hidden></label>
-    </div>
-    <p id="aviso" class="aviso"></p>
-  </section>
+      <!-- Pantalla de juego -->
+      <section id="pantalla-juego" class="pantalla" hidden>
+        <div id="hud"></div>
+        <div id="escena">
+          <img id="heroe" src="img/hero/normal.png" alt="Héroe" />
 
-  <!-- Pantalla de juego -->
-  <section id="pantalla-juego" class="pantalla" hidden>
-    <div id="hud"></div>
-    <div id="escena">
-      <span id="heroe">🧙</span>
-      <span id="monstruo">👾</span>
-    </div>
-    <div id="pregunta"></div>
-    <div id="respuesta"></div>
-    <div id="opciones"></div>
-    <div id="teclado"></div>
-  </section>
+          <span id="monstruo">👾</span>
+        </div>
+        <div id="pregunta"></div>
+        <div id="respuesta"></div>
+        <div id="opciones"></div>
+        <div id="teclado"></div>
+      </section>
 
-  <!-- Pantalla final de ronda -->
-  <section id="pantalla-fin" class="pantalla" hidden>
-    <h2>Fin de la ronda</h2>
-    <p id="fin-texto"></p>
-    <button id="btn-otra" class="grande">Otra ronda</button>
-    <button id="btn-inicio">Inicio</button>
-  </section>
-
-</main>
-<script type="module" src="js/main.js"></script>
-</body>
+      <!-- Pantalla final de ronda -->
+      <section id="pantalla-fin" class="pantalla" hidden>
+        <h2>Fin de la ronda</h2>
+        <p id="fin-texto"></p>
+        <button id="btn-otra" class="grande">Otra ronda</button>
+        <button id="btn-inicio">Inicio</button>
+      </section>
+    </main>
+    <script type="module" src="js/main.js"></script>
+  </body>
 </html>
