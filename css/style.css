@@ -1,47 +1,245 @@
+
 /* Paleta: noche índigo, menta (acierto), coral (golpe), ámbar (puntos) */
-:root { --noche:#2a2466; --noche2:#1b1745; --menta:#3fe0a5; --coral:#ff6b6b; --ambar:#ffc857; --texto:#f6f3ff; }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-[hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; }
-body { background: linear-gradient(var(--noche), var(--noche2)); color: var(--texto);
-       font-family: ui-rounded, "Trebuchet MS", "Segoe UI", sans-serif; }
-#app { max-width: 480px; margin: 0 auto; padding: 12px; min-height: 100%; }
-.pantalla { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-h1 { font-size: 2.2rem; margin: 24px 0 0; color: var(--ambar); }
-button, .boton { font: inherit; font-size: 1.1rem; padding: 10px 16px; border: 0; border-radius: 14px;
-                 background: #4b43a8; color: var(--texto); cursor: pointer; }
-button:active { transform: scale(.95); }
-button:focus-visible, .boton:focus-within { outline: 3px solid var(--ambar); }
-.grande { font-size: 1.6rem; padding: 16px 40px; background: var(--menta); color: var(--noche2); font-weight: 700; }
-.fila { display: flex; gap: 10px; }
-.aviso { min-height: 1.2em; color: var(--ambar); }
+:root {
+  --noche: #2a2466;
+  --noche2: #1b1745;
+  --menta: #3fe0a5;
+  --coral: #ff6b6b;
+  --ambar: #ffc857;
+  --texto: #f6f3ff;
+}
 
-#hud { align-self: stretch; display: flex; justify-content: space-between; font-size: 1.2rem; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-/* Escena: el monstruo se acerca al héroe según --dist (0 lejos, 1 pegado) */
-#escena { position: relative; align-self: stretch; height: 90px; font-size: 3rem; }
-#heroe { position: absolute; left: 4%; bottom: 0; }
-#monstruo { position: absolute; bottom: 0; left: calc(88% - var(--dist, 0) * 70%); transition: left .25s linear; }
-#escena.acierto #monstruo { animation: huir .5s; }
-#escena.golpe { animation: sacudir .4s; background: rgba(255,107,107,.25); border-radius: 12px; }
-@keyframes sacudir { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-@keyframes huir { 50% { transform: translateY(-20px) rotate(20deg); opacity: .4; } }
+[hidden] {
+  display: none !important;
+}
 
-#pregunta { font-size: 2.6rem; font-weight: 700; min-height: 90px; display: flex; align-items: center; }
-.vertical { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre; line-height: 1.2; }
-.vertical .raya { border-top: 4px solid var(--texto); }
+html, body {
+  margin: 0;
+  height: 100%;
+}
 
-#respuesta { display: flex; gap: 6px; min-height: 64px; font-size: 2.4rem; }
-#respuesta.inversa { flex-direction: row-reverse; }   /* unidades a la derecha */
-.casilla { width: 52px; height: 64px; border: 3px solid var(--ambar); border-radius: 10px;
-           display: flex; align-items: center; justify-content: center; }
-.libre { padding: 0 16px; border: 3px solid var(--ambar); border-radius: 10px; min-width: 90px; justify-content: center; }
+body {
+  background: linear-gradient(var(--noche), var(--noche2));
+  color: var(--texto);
+  font-family: ui-rounded, "Trebuchet MS", "Segoe UI", sans-serif;
+}
 
-#opciones { display: flex; gap: 10px; }
-#opciones button { font-size: 2rem; min-width: 90px; background: var(--ambar); color: var(--noche2); font-weight: 700; }
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px;
+  min-height: 100%;
+}
 
-#teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 320px; }
-#teclado button { font-size: 1.8rem; padding: 14px 0; }
-#teclado .ok { background: var(--menta); color: var(--noche2); font-weight: 700; }
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+h1 {
+  font-size: 2.2rem;
+  margin: 24px 0 0;
+  color: var(--ambar);
+}
+
+button, .boton {
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #4b43a8;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(.95);
+}
+
+button:focus-visible, .boton:focus-within {
+  outline: 3px solid var(--ambar);
+}
+
+.grande {
+  font-size: 1.6rem;
+  padding: 16px 40px;
+  background: var(--menta);
+  color: var(--noche2);
+  font-weight: 700;
+}
+
+.fila {
+  display: flex;
+  gap: 10px;
+}
+
+.aviso {
+  min-height: 1.2em;
+  color: var(--ambar);
+}
+
+#hud {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.2rem;
+}
+
+/* Escena de combate */
+#escena {
+  position: relative;
+  align-self: stretch;
+  height: 180px;
+  font-size: 3rem;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Heroína */
+#heroe {
+  position: absolute;
+  left: 4%;
+  bottom: 0;
+  height: 155px;
+  width: auto;
+  max-width: 35%;
+  object-fit: contain;
+  object-position: bottom;
+  display: block;
+  z-index: 2;
+}
+
+/* Monstruo */
+#monstruo {
+  position: absolute;
+  bottom: 0;
+  left: calc(88% - var(--dist, 0) * 70%);
+  transition: left .25s linear;
+  z-index: 1;
+}
+
+#escena.acierto #monstruo {
+  animation: huir .5s;
+}
+
+#escena.golpe {
+  animation: sacudir .4s;
+  background: rgba(255,107,107,.25);
+  border-radius: 12px;
+}
+
+@keyframes sacudir {
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+@keyframes huir {
+  50% {
+    transform: translateY(-20px) rotate(20deg);
+    opacity: .4;
+  }
+}
+
+#pregunta {
+  font-size: 2.6rem;
+  font-weight: 700;
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+}
+
+.vertical {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre;
+  line-height: 1.2;
+}
+
+.vertical .raya {
+  border-top: 4px solid var(--texto);
+}
+
+#respuesta {
+  display: flex;
+  gap: 6px;
+  min-height: 64px;
+  font-size: 2.4rem;
+}
+
+#respuesta.inversa {
+  flex-direction: row-reverse;
+}
+
+.casilla {
+  width: 52px;
+  height: 64px;
+  border: 3px solid var(--ambar);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.libre {
+  padding: 0 16px;
+  border: 3px solid var(--ambar);
+  border-radius: 10px;
+  min-width: 90px;
+  justify-content: center;
+}
+
+#opciones {
+  display: flex;
+  gap: 10px;
+}
+
+#opciones button {
+  font-size: 2rem;
+  min-width: 90px;
+  background: var(--ambar);
+  color: var(--noche2);
+  font-weight: 700;
+}
+
+#teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+#teclado button {
+  font-size: 1.8rem;
+  padding: 14px 0;
+}
+
+#teclado .ok {
+  background: var(--menta);
+  color: var(--noche2);
+  font-weight: 700;
+}
+
+@media (max-width: 360px) {
+  #escena {
+    height: 160px;
+  }
+
+  #heroe {
+    height: 135px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
