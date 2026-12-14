@@ -1,0 +1,156 @@
+From f4865283dbd4c3f20678757daadaf9a61df7e18c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 20:31:31 +0000
+Subject: [PATCH] =?UTF-8?q?La=20hero=C3=ADna=20lanza=20una=20bola=20con=20?=
+ =?UTF-8?q?la=20respuesta=20al=20monstruo=20al=20acertar?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ css/style.css | 36 ++++++++++++++++++++++++++++++++++++
+ js/game.js    |  2 +-
+ js/main.js    |  4 ++--
+ js/ui.js      | 50 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 89 insertions(+), 3 deletions(-)
+
+diff --git a/css/style.css b/css/style.css
+index cb5bdf2..32cab68 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -332,3 +332,39 @@ button:focus-visible, .boton:focus-within {
+   25% { translate: 0 -10px; scale: .97 1.04; rotate: 0deg; }
+   75% { translate: 0 -10px; scale: .97 1.04; rotate: 2deg; }
+ }
++
++/* Lanzamiento: bola con la respuesta, monstruo golpeado y chispas */
++.proyectil {
++  position: absolute;
++  left: 0;
++  top: 0;
++  width: 64px;
++  height: 64px;
++  margin: -32px 0 0 -32px;   /* centrado en el punto al que se traslada */
++  z-index: 3;
++  display: grid;
++  place-items: center;
++  border-radius: 50%;
++  font-size: 1.5rem;
++  font-weight: 700;
++  color: var(--noche2);
++  background: radial-gradient(circle at 35% 30%, #fff, var(--ambar) 45%, #ff9f1c);
++  box-shadow: 0 0 18px 6px rgba(255, 200, 87, .8);
++  pointer-events: none;
++}
++
++.fantasma {
++  object-fit: contain;
++  object-position: bottom;
++  transform-origin: 50% 100%;
++}
++
++.chispa {
++  position: absolute;
++  left: 0;
++  top: 0;
++  width: 22px;
++  margin: -11px 0 0 -11px;
++  z-index: 3;
++  pointer-events: none;
++}
+diff --git a/js/game.js b/js/game.js
+index ce3045d..fbb46ca 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -64,7 +64,7 @@ export class Juego {
+     if (this.racha % CFG.rachaParaEscudo === 0) this.escudos++;
+     if (this.racha % CFG.rachaParaVida === 0) this.vidas = Math.min(CFG.vidasMax, this.vidas + 1);
+     this.nivel = Math.min(CFG.nivelMax, 1 + Math.floor(this.aciertos / CFG.aciertosPorNivel));
+-    this.emit('acierto');
++    this.emit('acierto', this.pregunta.respuesta);   // la respuesta viaja en el proyectil
+     this.siguiente();
+   }
+ 
+diff --git a/js/main.js b/js/main.js
+index 4679b84..6fadfdd 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -4,7 +4,7 @@
+ import { Juego } from './game.js';
+ import * as UI from './ui.js';
+ import * as S from './storage.js';
+-import { MONSTRUOS, BIOMAS, POSES_ACIERTO } from './assets.js';
++import { MONSTRUOS, BIOMAS } from './assets.js';
+ 
+ const al = arr => arr[Math.floor(Math.random() * arr.length)];
+ let bioma = BIOMAS[0];   // escenario de la ronda actual
+@@ -19,7 +19,7 @@ juego.on('pregunta', p => {
+ });
+ juego.on('estado', UI.pintarHud);
+ juego.on('tick', UI.pintarMonstruo);
+-juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
++juego.on('acierto', respuesta => UI.lanzar(respuesta));
+ juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
+ juego.on('escudo', () => UI.efecto('golpe'));
+ juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
+diff --git a/js/ui.js b/js/ui.js
+index 9e4aebb..0e7d13b 100644
+--- a/js/ui.js
++++ b/js/ui.js
+@@ -176,3 +176,53 @@ export function ponerHeroe(pose, ms = 0) {
+   $('heroe').src = `img/hero/${pose}.png`;
+   if (ms) temporizadorHeroe = setTimeout(() => { $('heroe').src = 'img/hero/normal.png'; }, ms);
+ }
++
++// ---------- Lanzamiento ----------
++// Al acertar, la heroína lanza una bola con la respuesta; el monstruo recibe el golpe y sale
++// despedido. Se usa la Web Animations API porque necesitamos las posiciones reales de cada elemento.
++export function lanzar(numero) {
++  const esc = $('escena'), h = $('heroe'), m = $('monstruo');
++  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ponerHeroe('acierto', 800); return; }
++  const e = esc.getBoundingClientRect(), hr = h.getBoundingClientRect(), mr = m.getBoundingClientRect();
++  const x0 = hr.left - e.left + hr.width * 0.75, y0 = hr.top - e.top + hr.height * 0.35;   // mano de la heroína
++  const x1 = mr.left - e.left + mr.width * 0.5, y1 = mr.top - e.top + mr.height * 0.45;    // centro del monstruo
++
++  // El monstruo actual queda como "fantasma" para recibir el golpe; el juego ya prepara el siguiente.
++  const cs = getComputedStyle(m);
++  const f = m.cloneNode();
++  f.removeAttribute('id'); f.className = 'fantasma';
++  Object.assign(f.style, { position: 'absolute', bottom: cs.bottom, right: cs.right, height: cs.height,
++    width: 'auto', maxWidth: 'none', zIndex: 1, pointerEvents: 'none' });
++  esc.appendChild(f);
++
++  const p = document.createElement('div');
++  p.className = 'proyectil'; p.textContent = numero;
++  esc.appendChild(p);
++  ponerHeroe('ataque');
++
++  const dur = Math.max(300, Math.min(600, Math.hypot(x1 - x0, y1 - y0) * 0.9));
++  p.animate([                                                   // trayectoria en arco
++    { transform: `translate(${x0}px, ${y0}px) scale(.5)` },
++    { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 50}px) scale(1)`, offset: 0.5 },
++    { transform: `translate(${x1}px, ${y1}px) scale(1.1)` },
++  ], { duration: dur, easing: 'ease-in' }).onfinish = () => {
++    p.remove();
++    ponerHeroe('acierto', 800);
++    // Impacto: el monstruo destella y sale despedido (propiedades individuales para no pisar su transform)
++    f.animate([
++      { filter: 'brightness(1)', opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' },
++      { filter: 'brightness(3)', opacity: 1, offset: 0.2 },
++      { filter: 'brightness(1)', opacity: 0, translate: '90px -60px', rotate: '40deg', scale: '.6' },
++    ], { duration: 650, easing: 'ease-out' }).onfinish = () => f.remove();
++    // Chispas con la estrella del HUD
++    for (let i = 0; i < 7; i++) {
++      const c = document.createElement('img');
++      c.src = 'img/ui/estrella.png'; c.className = 'chispa'; esc.appendChild(c);
++      const ang = (i / 7) * 2 * Math.PI + Math.random() * 0.5, d = 50 + Math.random() * 40;
++      c.animate([
++        { transform: `translate(${x1}px, ${y1}px) scale(.4)`, opacity: 1 },
++        { transform: `translate(${x1 + Math.cos(ang) * d}px, ${y1 + Math.sin(ang) * d}px) scale(1)`, opacity: 0 },
++      ], { duration: 500, easing: 'ease-out' }).onfinish = () => c.remove();
++    }
++  };
++}
+-- 
+2.43.0
+

@@ -1,0 +1,75 @@
+From f2a2240cd8b00f82e9ca83135175c05e15e921ff Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 19:27:59 +0000
+Subject: [PATCH] =?UTF-8?q?El=20monstruo=20toca=20a=20la=20hero=C3=ADna=20?=
+ =?UTF-8?q?justo=20cuando=20golpea;=20quita=20el=20parpadeo=20en=20cada=20?=
+ =?UTF-8?q?paso?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ "DISE\303\221O.md" | 2 +-
+ css/style.css      | 3 +--
+ js/main.js         | 1 -
+ js/ui.js           | 5 ++++-
+ 4 files changed, 6 insertions(+), 5 deletions(-)
+
+diff --git "a/DISE\303\221O.md" "b/DISE\303\221O.md"
+index c325a66..7bd0f1b 100644
+--- "a/DISE\303\221O.md"
++++ "b/DISE\303\221O.md"
+@@ -22,7 +22,7 @@ Las 4 operaciones salen en todos los escenarios y niveles. Salen más las que m
+ 
+ ## Mecánica
+ - **Temporizador = monstruo que se acerca.** Si se agota el tiempo, el monstruo da un paso y el reloj se reinicia; al tercer paso golpea.
+-- **Tiempo por pregunta:** expresión 20 s, suma 30 s, resta 25 s, tabla 12 s en el nivel 1; baja un 7 % por nivel (mínimo 8 s). Se ajusta en `TIEMPO_BASE` (`generators.js`). Se propuso ~15-20 s en vez de 1-2 min porque un minuto es demasiado para "2+2+3-1".
++- **Tiempo por paso (el golpe llega al 3.er paso, así que la ronda dura 3 veces esto):** expresión 20 s, suma 30 s, resta 25 s, tabla 12 s en el nivel 1; baja un 7 % por nivel (mínimo 8 s). Se ajusta en `TIEMPO_BASE` (`generators.js`). Se propuso ~15-20 s en vez de 1-2 min porque un minuto es demasiado para "2+2+3-1".
+ - **Niveles 1-8:** suben cada 5 aciertos. Hasta el nivel 3 hay 3 opciones de respuesta; después hay que escribir.
+ - **Operaciones verticales:** una casilla por columna, se rellenan de derecha a izquierda (unidades primero).
+ - **Premios:** 10 puntos + bonus de racha; escudo cada 3 aciertos seguidos; vida extra cada 10 (máx. 5).
+diff --git a/css/style.css b/css/style.css
+index f5148fe..ac653d4 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -122,8 +122,7 @@ button:focus-visible, .boton:focus-within {
+ #monstruo {
+   position: absolute;
+   bottom: 0;
+-  right: calc(4% + var(--dist, 0) * 70%);   /* anclado a la derecha: nunca se sale */
+-  transition: right .25s linear;
++  right: 4%;   /* anclado a la derecha; ui.js lo desplaza con transform */
+   height: 120px;
+   width: auto;
+   max-width: 40%;
+diff --git a/js/main.js b/js/main.js
+index aecad13..f715755 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -22,7 +22,6 @@ juego.on('tick', UI.pintarMonstruo);
+ juego.on('acierto', () => { UI.efecto('acierto'); UI.ponerHeroe(al(POSES_ACIERTO), 800); });
+ juego.on('golpe', () => { UI.efecto('golpe'); UI.ponerHeroe('golpe', 800); });
+ juego.on('escudo', () => UI.efecto('golpe'));
+-juego.on('paso', () => UI.efecto('golpe'));
+ juego.on('respuesta', ({ tipo, ok }) => { S.registrarRespuesta(datos, tipo, ok); S.guardar(datos); });
+ juego.on('fin', r => {
+   S.registrarPartida(datos, r.puntos); S.guardar(datos);
+diff --git a/js/ui.js b/js/ui.js
+index ff62f71..cf4b183 100644
+--- a/js/ui.js
++++ b/js/ui.js
+@@ -22,7 +22,10 @@ export function pintarHud(e) {
+ 
+ // Mueve el monstruo (dist entre 0 y 1) cambiando una variable CSS.
+ export function pintarMonstruo(dist) {
+-  $('escena').style.setProperty('--dist', Math.min(1, dist));
++  const esc = $('escena'), h = $('heroe'), m = $('monstruo');
++  // Recorrido total hasta tocar a la heroína (se recalcula por si cambia el tamaño de los sprites)
++  const recorrido = esc.clientWidth * 0.92 - h.offsetWidth * 0.8 - m.offsetWidth;
++  m.style.transform = `translateX(${-Math.min(1, dist) * Math.max(0, recorrido)}px)`;
+ }
+ 
+ // Efecto visual temporal: 'acierto' o 'golpe'.
+-- 
+2.43.0
+
