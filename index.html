@@ -12,9 +12,15 @@
   </head>
   <body>
     <main id="app">
-      <!-- Pantalla de inicio: resumen de progreso, jugar, exportar/importar -->
-      <section id="pantalla-inicio" class="pantalla">
-        <h1>Mates Aventura</h1>
+      <!-- Portada a pantalla completa. El toque es necesario para que el navegador deje sonar la música -->
+      <section id="pantalla-portada" class="pantalla">
+        <img class="logo" src="img/ui/logo.png" alt="Mates Aventura" />
+        <p class="toca">Toca para empezar</p>
+      </section>
+
+      <!-- Inicio: resumen de progreso, jugar, exportar/importar -->
+      <section id="pantalla-inicio" class="pantalla" hidden>
+        <img class="logo" src="img/ui/logo.png" alt="Mates Aventura" />
         <p id="resumen"></p>
         <button id="btn-jugar" class="grande">¡Jugar!</button>
         <div class="fila">
@@ -26,6 +32,7 @@
               accept=".json"
               hidden
           /></label>
+          <button id="btn-sonido">🔊 Sonido</button>
         </div>
         <p id="aviso" class="aviso"></p>
       </section>
@@ -34,9 +41,9 @@
       <section id="pantalla-juego" class="pantalla" hidden>
         <div id="hud"></div>
         <div id="escena">
-          <img id="heroe" src="img/hero/normal.png" alt="Héroe" />
-
+          <img id="heroe" src="img/hero/web/normal.webp" alt="Heroína" />
           <img id="monstruo" alt="Monstruo" />
+          <div id="toast"></div>
         </div>
         <div id="panel">
           <div id="pregunta"></div>
@@ -46,12 +53,22 @@
         </div>
       </section>
 
-      <!-- Pantalla final de ronda -->
+      <!-- Fin de ronda (sin vidas) -->
       <section id="pantalla-fin" class="pantalla" hidden>
         <h2>Fin de la ronda</h2>
         <p id="fin-texto"></p>
-        <button id="btn-otra" class="grande">Otra ronda</button>
-        <button id="btn-inicio">Inicio</button>
+        <button class="grande btn-otra">Otra ronda</button>
+        <button class="btn-inicio">Inicio</button>
+      </section>
+
+      <!-- Victoria: heroína con el trofeo y confeti -->
+      <section id="pantalla-victoria" class="pantalla" hidden>
+        <img id="img-victoria" src="img/hero/web/ganadora.webp" alt="La heroína con el trofeo" />
+        <h2>¡Has ganado!</h2>
+        <p id="victoria-texto"></p>
+        <button class="grande btn-otra">Otra ronda</button>
+        <button class="btn-inicio">Inicio</button>
+        <div id="confeti"></div>
       </section>
     </main>
     <script type="module" src="js/main.js"></script>

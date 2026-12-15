@@ -13,8 +13,11 @@ const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const mezclar = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
 // Tiempo para una pregunta: baja un 7 % por nivel y nunca menos de 8 s.
+// Niveles 1-4: un 50 % más de tiempo que el base; niveles 5-8: el tiempo base.
+const NIVELES_CON_MAS_TIEMPO = 4;
+const FACTOR_MAS_TIEMPO = 1.5;
 export function tiempoPara(tipo, nivel) {
-  return Math.max(8, Math.round(TIEMPO_BASE[tipo] * Math.pow(0.93, nivel - 1)));
+  return Math.round(TIEMPO_BASE[tipo] * (nivel <= NIVELES_CON_MAS_TIEMPO ? FACTOR_MAS_TIEMPO : 1));
 }
 
 // Expresión de sumas y restas con cifras de una unidad. Ej.: "2+2+3-1+0="

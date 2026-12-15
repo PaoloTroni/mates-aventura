@@ -47,3 +47,13 @@ img/              (vacío) imágenes futuras
 - Pendiente: escenarios y colección desbloqueable (`coleccion` ya reservado en los datos), imágenes, sonido, iconos PWA.
 - Orden previsto: probar con ella → ajustar tiempos → imágenes → sonido → escenarios/colección.
 - Para probar en local: `npx serve .` (los módulos ES no funcionan abriendo el archivo con doble clic).
+
+## Versión 2 (cambios)
+- **Tiempo por paso:** niveles 1-4 = `TIEMPO_BASE` × 1,5; niveles 5-8 = `TIEMPO_BASE` (`generators.js`). El golpe llega al tercer paso.
+- **Escenarios:** uno por nivel (bosque, hielo, mar, volcán, y otra vez en los niveles 5-8). Al acertar el nivel 8 (64 aciertos) se gana: heroína con trofeo y confeti.
+- **Escudos activos:** ya no absorben golpes (cada fallo cuesta una vida). Se pulsa el icono del HUD y se gasta uno: efecto al azar entre congelar al monstruo 10 s, pista o hacerlo retroceder.
+- **Golpe:** el reloj se para mientras se anima; el monstruo real recibe el golpe, sin copias.
+- **Heroína:** 7 poses (`normal`, `ataque`, `magia`, `ataque_especial` si tiene escudos, `acierto`, `golpe`, `correr` al subir de nivel) y aura dorada creciente con el nivel.
+- **Compañeros:** cruzan la escena cada 100 puntos o tras 3 fallos seguidos (decoración).
+- **Portada y sonido:** portada a pantalla completa con música (hace falta un toque), `perdio` cuando gana el monstruo y `meow` cuando muere. Botón para silenciar en el inicio.
+- **Imágenes ligeras:** `python3 tools/optimizar_imagenes.py` genera `img/hero/web/*.webp` y `img/backgrounds/web/*.jpg` desde los originales.

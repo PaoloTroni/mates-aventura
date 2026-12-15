@@ -42,7 +42,8 @@ body {
 
 /* Inicio y fin: columna centrada */
 #pantalla-inicio,
-#pantalla-fin {
+#pantalla-fin,
+#pantalla-victoria {
   max-width: 480px;
   margin: 0 auto;
   padding: 12px;
@@ -134,9 +135,9 @@ button:focus-visible, .boton:focus-within {
   position: absolute;
   left: 4%;
   bottom: 6%;
-  height: 58%;
+  height: 56%;
   width: auto;
-  max-width: 35%;
+  max-width: 48%;
   object-fit: contain;
   object-position: bottom;
   display: block;
@@ -150,7 +151,7 @@ button:focus-visible, .boton:focus-within {
   right: 4%;   /* anclado a la derecha; ui.js lo desplaza con transform */
   height: 52%;
   width: auto;
-  max-width: 40%;
+  max-width: 55%;
   object-fit: contain;
   object-position: bottom;
   z-index: 1;
@@ -379,3 +380,97 @@ button:focus-visible, .boton:focus-within {
   z-index: 3;
   pointer-events: none;
 }
+
+/* ---------- Portada e inicio a pantalla completa ---------- */
+#pantalla-portada {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  justify-content: space-between;
+  padding: 6dvh 16px 10dvh;
+  background: #1b1745 url(../img/hero/web/portada.webp) center / cover no-repeat;
+  cursor: pointer;
+}
+#pantalla-inicio {
+  max-width: none;
+  margin: 0;
+  min-height: 100dvh;
+  justify-content: space-between;
+  padding: 5dvh 16px 8dvh;
+  background: linear-gradient(rgba(27, 23, 69, 0) 40%, rgba(27, 23, 69, .92) 85%),
+    url(../img/hero/web/portada.webp) center / cover no-repeat;
+}
+.logo { width: min(70vw, 320px); height: auto; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .6)); }
+.toca {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-shadow: 0 2px 8px #000;
+  animation: parpadeo 1.6s ease-in-out infinite;
+}
+@keyframes parpadeo { 50% { opacity: .35; } }
+
+/* ---------- Escudos activos en el HUD ---------- */
+#hud > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.hud-escudos:not(.lista) { opacity: .6; }
+.hud-escudos.lista { animation: pulso 1.2s ease-in-out infinite; }
+@keyframes pulso { 50% { transform: scale(1.12); filter: drop-shadow(0 0 8px #5ad2ff); } }
+
+#toast {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 4;
+  max-width: 90%;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(27, 23, 69, .8);
+  font-size: clamp(1rem, 4vw, 1.4rem);
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+#toast.ver { opacity: 1; }
+
+#monstruo.quieto { animation-play-state: paused; }
+#monstruo.congelado {
+  animation-play-state: paused;
+  filter: grayscale(.3) hue-rotate(160deg) brightness(1.3) drop-shadow(0 0 12px #8ee3ff);
+}
+#monstruo.retrocede { transition: transform .6s ease-out; }
+#opciones button.tachada { opacity: .25; text-decoration: line-through; pointer-events: none; }
+
+/* ---------- Compañeros (solo decoración) ---------- */
+.companero {
+  position: absolute;
+  left: 24%;
+  bottom: 8%;
+  height: 30%;
+  width: auto;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ---------- Victoria ---------- */
+#img-victoria { height: 50dvh; width: auto; max-width: 100%; object-fit: contain; }
+#confeti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+#confeti i {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  animation: caer linear infinite;
+}
+@keyframes caer { to { translate: 0 110dvh; } }
